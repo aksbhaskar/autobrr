@@ -301,6 +301,9 @@ type NotificationQueryParams struct {
 		PushStatus string
 	}
 	Search string
+
+	// SkipUsedByFilters avoids a lookup per notification when only validating IDs.
+	SkipUsedByFilters bool `json:"-"`
 }
 
 // WebhookEventType represents namespaced event types

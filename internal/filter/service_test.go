@@ -71,11 +71,13 @@ func (s *actionSvcStub) StoreFilterActions(_ context.Context, _ int64, actions [
 type notificationSvcStub struct {
 	notificationService
 	notifications       []domain.Notification
+	findParams          domain.NotificationQueryParams
 	storedFilterID      int
 	storedNotifications []domain.FilterNotification
 }
 
-func (s *notificationSvcStub) Find(_ context.Context, _ domain.NotificationQueryParams) ([]domain.Notification, int, error) {
+func (s *notificationSvcStub) Find(_ context.Context, params domain.NotificationQueryParams) ([]domain.Notification, int, error) {
+	s.findParams = params
 	return s.notifications, len(s.notifications), nil
 }
 
@@ -219,6 +221,7 @@ func TestService_Update_StoresNotifications(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Same(t, filter, repo.updated)
+	assert.True(t, notificationSvc.findParams.SkipUsedByFilters)
 	assert.Equal(t, 7, notificationSvc.storedFilterID)
 	assert.Equal(t, notifications, notificationSvc.storedNotifications)
 }

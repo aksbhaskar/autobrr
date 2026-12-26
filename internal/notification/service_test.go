@@ -127,6 +127,7 @@ type testNotificationRepo struct {
 	mu                  sync.Mutex
 	notifications       map[int]domain.Notification
 	filterNotifications map[int][]domain.FilterNotification
+	filterReads         int
 	nextID              int
 	listErr             error
 	filterListErr       error
@@ -242,6 +243,7 @@ func (r *testNotificationRepo) GetNotificationFilters(_ context.Context, notific
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	r.filterReads++
 	var notifications []domain.FilterNotification
 	for _, routes := range r.filterNotifications {
 		for _, route := range routes {
@@ -340,6 +342,28 @@ func senderNames(senders []Sender) []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+func TestServiceFindUsedByFilters(t *testing.T) {
+	route := domain.FilterNotification{FilterID: 7, NotificationID: 1}
+	repo := newTestNotificationRepo(
+		[]domain.Notification{{ID: 1}},
+		map[int][]domain.FilterNotification{7: {route}},
+	)
+	svc := newTestService(repo)
+
+	rows, count, err := svc.Find(t.Context(), domain.NotificationQueryParams{SkipUsedByFilters: true})
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	require.Len(t, rows, 1)
+	assert.Equal(t, 1, rows[0].ID)
+	assert.Zero(t, repo.filterReads)
+
+	rows, count, err = svc.Find(t.Context(), domain.NotificationQueryParams{})
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	require.Len(t, rows, 1)
+	assert.Equal(t, []domain.FilterNotification{route}, rows[0].UsedByFilters)
 }
 
 func TestRoutingSnapshotResolve(t *testing.T) {
