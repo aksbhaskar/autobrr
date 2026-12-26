@@ -146,11 +146,17 @@ func TestFilterRepo_Store(t *testing.T) {
 		})
 
 		t.Run(fmt.Sprintf("Store_Fails_With_Context_Timeout [%s]", dbType), func(t *testing.T) {
-			timeoutCtx, cancel := context.WithTimeout(ctx, 1*time.Nanosecond)
+			filter := getMockFilter()
+			timeoutCtx, cancel := context.WithDeadline(ctx, time.Unix(0, 0))
 			defer cancel()
+			require.ErrorIs(t, timeoutCtx.Err(), context.DeadlineExceeded)
 
-			err := repo.Store(timeoutCtx, mockData)
-			assert.Error(t, err)
+			err := repo.Store(timeoutCtx, filter)
+			if filter.ID != 0 {
+				assert.NoError(t, repo.Delete(ctx, filter.ID))
+			}
+			assert.ErrorIs(t, err, context.DeadlineExceeded)
+			assert.Zero(t, filter.ID)
 		})
 	}
 }
