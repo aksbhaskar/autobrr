@@ -68,3 +68,7 @@ PR_DESCRIPTION.md
 
 # Preserve files
 !.gitkeep
+
+AGENTS.md
+.Codex/
+settings.local.json
