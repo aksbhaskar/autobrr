@@ -199,11 +199,6 @@ func (r *FilterRepo) find(ctx context.Context, params domain.FilterQueryParams) 
 }
 
 func (r *FilterRepo) ListFilters(ctx context.Context) ([]domain.Filter, error) {
-	actionCountQuery := r.db.squirrel.
-		Select("COUNT(*)").
-		From("action a").
-		Where("a.filter_id = f.id")
-
 	queryBuilder := r.db.squirrel.
 		Select(
 			"f.id",
@@ -213,9 +208,20 @@ func (r *FilterRepo) ListFilters(ctx context.Context) ([]domain.Filter, error) {
 			"f.created_at",
 			"f.updated_at",
 		).
-		Column(sq.Alias(actionCountQuery, "action_count")).
 		From("filter f").
 		OrderBy("f.name ASC")
+
+	if r.db.Driver == DriverSQLite {
+		queryBuilder = queryBuilder.
+			Column("COALESCE(a.action_count, 0) AS action_count").
+			LeftJoin("(SELECT filter_id, COUNT(*) AS action_count FROM action GROUP BY filter_id) a ON a.filter_id = f.id")
+	} else {
+		actionCountQuery := r.db.squirrel.
+			Select("COUNT(*)").
+			From("action a").
+			Where("a.filter_id = f.id")
+		queryBuilder = queryBuilder.Column(sq.Alias(actionCountQuery, "action_count"))
+	}
 
 	query, args, err := queryBuilder.ToSql()
 	if err != nil {

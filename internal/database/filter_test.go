@@ -352,6 +352,33 @@ func TestFilterRepo_ListFilters(t *testing.T) {
 			assert.Empty(t, filters)
 		})
 
+		t.Run(fmt.Sprintf("ListFilters_CountsAllActionsPerFilter [%s]", dbType), func(t *testing.T) {
+			actions := NewActionRepo(log, db)
+			want := make(map[int]int)
+			for i := range 3 {
+				filter := getMockFilter()
+				require.NoError(t, repo.Store(ctx, filter))
+				t.Cleanup(func() {
+					assert.NoError(t, actions.DeleteByFilterID(ctx, filter.ID))
+					assert.NoError(t, repo.Delete(ctx, filter.ID))
+				})
+
+				want[filter.ID] = i
+				for j := range i {
+					action := &domain.Action{FilterID: filter.ID, Type: domain.ActionTypeTest, Enabled: j == 0}
+					require.NoError(t, actions.Store(ctx, action))
+				}
+			}
+
+			filters, err := repo.ListFilters(ctx)
+			require.NoError(t, err)
+			require.Len(t, filters, len(want))
+			got := make(map[int]int)
+			for _, filter := range filters {
+				got[filter.ID] = filter.ActionsCount
+			}
+			assert.Equal(t, want, got)
+		})
 	}
 }
 
