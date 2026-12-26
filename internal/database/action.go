@@ -574,10 +574,10 @@ func (r *ActionRepo) List(ctx context.Context) ([]domain.Action, error) {
 		a.ClientID = clientID.Int32
 
 		actions = append(actions, a)
+	}
 
-		if err := rows.Err(); err != nil {
-			return nil, errors.Wrap(err, "rows error")
-		}
+	if err := rows.Err(); err != nil {
+		return nil, errors.Wrap(err, "rows error")
 	}
 
 	return actions, nil
