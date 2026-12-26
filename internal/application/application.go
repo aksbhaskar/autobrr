@@ -515,7 +515,7 @@ func (app *App) setup(ctx context.Context) error {
 	})
 
 	if app.cfg.Config.MetricsEnabled {
-		app.metricsManager = metrics.NewMetricsManager(meta.GetVersion(), meta.GetCommit(), meta.GetDate(), app.releaseService, app.ircService, app.feedService, app.listService, app.filterService)
+		app.metricsManager = metrics.NewMetricsManager(meta.GetVersion(), meta.GetCommit(), meta.GetDate(), app.releaseService, app.ircService, app.feedService, app.listService, filterRepo)
 		app.metricsServer = http.NewMetricsServer(app.log, app.cfg, meta.GetVersion(), meta.GetCommit(), meta.GetDate(), app.metricsManager)
 	}
 
