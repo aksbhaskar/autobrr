@@ -348,7 +348,7 @@ func (s *Service) validateNotifications(ctx context.Context, notifications []dom
 		return nil
 	}
 
-	existing, _, err := s.notificationSvc.Find(ctx, domain.NotificationQueryParams{})
+	existing, _, err := s.notificationSvc.Find(ctx, domain.NotificationQueryParams{SkipUsedByFilters: true})
 	if err != nil {
 		return err
 	}

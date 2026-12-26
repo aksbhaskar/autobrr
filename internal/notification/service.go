@@ -459,6 +459,10 @@ func (s *Service) Find(ctx context.Context, params domain.NotificationQueryParam
 		return nil, 0, err
 	}
 
+	if params.SkipUsedByFilters {
+		return notifications, count, nil
+	}
+
 	for idx, notification := range notifications {
 		filters, err := s.repo.GetNotificationFilters(ctx, notification.ID)
 		if err != nil {
